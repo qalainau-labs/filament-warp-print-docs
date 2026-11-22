@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+## [1.0.3] - 2026-11-22
+
+### Fixed
+
+- Starting a form entry or sending a form link now also asks your policy's `create` for form entries; the buttons are hidden and the calls refused for someone your policy does not allow to create one.
+
 ## [1.0.2] - 2026-11-20
 
 ### Fixed
