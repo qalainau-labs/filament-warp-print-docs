@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-11-27
+
+### Fixed
+
+- **Starter “納品書” (Japanese delivery note): the phone number was cut off under a long company name**: the company name and “TEL …” shared one small box, so a company name that wrapped onto a second line pushed the phone number out of the box. The name now has its own line and shrinks to fit, with the phone number below it. The starter envelope's company name also shrinks to fit now. Templates you already created from these starters keep their layout: move the boxes in the designer, or create the template again from the starter.
+
 ## [1.0.3] - 2026-11-22
 
 ### Fixed
