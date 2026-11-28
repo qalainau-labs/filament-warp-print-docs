@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-28
+
+### Fixed
+
+- **Text is easier to read when the panel color is a light one (Amber, Yellow, Lime, Green…)**: links, the field list and buttons on hover, the file drop area, the table mark, and on the form filling page the main button, the image buttons (white text) and the links used the panel's primary-600, which reads at only 2.6–3.2:1 with those colors. Text now uses primary-700 (primary-800 on a light primary background) and the white-text buttons use a primary-700 background, so every Filament color reads at 4.5:1 or more. In dark mode the form filling page now uses primary-400 for its links and buttons (with dark text on the buttons); its links were 3.4:1 with Blue. Icons and outlines are unchanged.
+
 ## [1.0.4] - 2026-11-27
 
 ### Fixed
