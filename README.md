@@ -1530,6 +1530,25 @@ WarpPrintPlugin::make()
 
 The lists of templates, entries and issued documents also ask your policy's `viewAny` when you have one for the model, together with `canManageTemplates()`, `canUseEntries()` and `canViewArchive()`. Without a policy nothing changes (also with Filament's `strictAuthorization()`).
 
+## Content Security Policy (CSP nonce)
+
+If your app sends a Content Security Policy without `'unsafe-inline'` in `script-src` and gives each response a nonce with Laravel's `Vite::useCspNonce()` (in a middleware, before the page is rendered), the plugin's inline scripts carry that nonce, so nothing is blocked. This covers the public form page and the print document. Print previews in the panel are shown in an iframe (`srcdoc`) that inherits the panel page's policy, so under a nonce they load the published `warp-print.js` instead of inline scripts: run `php artisan filament:assets` after updating. Livewire and Filament add the same nonce to their own scripts. Without a nonce, the plugin outputs exactly the same HTML as before.
+
+```php
+use Illuminate\Support\Facades\Vite;
+
+// In a middleware, before $next($request):
+Vite::useCspNonce();
+
+$response = $next($request);
+$response->headers->set(
+    'Content-Security-Policy',
+    "script-src 'self' 'nonce-".Vite::cspNonce()."' 'unsafe-eval'",
+);
+```
+
+Keep `'unsafe-eval'`: the Alpine.js bundled with Livewire evaluates `x-data` and `x-on` expressions with `new Function`.
+
 ## Translations
 
 The panel pages, the designer and the print window are translated into ten languages: English, Japanese, German, French, Spanish, Italian, Brazilian Portuguese (`pt_BR`), Korean, and simplified (`zh_CN`) and traditional (`zh_TW`) Chinese. They follow the app's locale. Publish the translations to change them or add languages:

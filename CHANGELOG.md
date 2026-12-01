@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- CSP nonce support — inline scripts get `nonce` when the app uses `Vite::useCspNonce()`; print previews load the published `warp-print.js` instead of inline scripts under a nonce, so run `php artisan filament:assets` after updating. Without a nonce the HTML is unchanged.
+
+### Fixed
+
+- Public form links (filled in without logging in) no longer fail with a 500 when the template's source model is scoped to a Warp SaaS tenant: the page and its saves now run inside the tenant that sent the link.
+
 ## [1.0.5] - 2026-11-28
 
 ### Fixed
