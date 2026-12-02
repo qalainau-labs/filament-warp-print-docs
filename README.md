@@ -925,6 +925,8 @@ public function formRecipient(Model $record): array
 
 The email contains a button to the form. The page at `/warp-print/forms/{token}` needs no login: the token is long, random and stored only as a hash; the link stops working when it expires or when the form is submitted, and saving is rate limited per link (`forms.link.per_minute`). When they submit, they can leave their name and email, and get the filled PDF to keep. *Send a new link* in *Filled forms* makes a new link and turns the old one off.
 
+When linked to a record, the email, public form and submitted page use the document language (source `documentLocale()`, then plugin `documentLocale()`, then the current language). Forms without a record keep the current language. `modifyMailUsing()` can override the email locale.
+
 Change the email with `->modifyMailUsing(fn (FormLinkMail $mail) => $mail->replyTo('hr@example.com'))`. To react to submissions — create a record from an application form, tell someone — listen for `FormEntrySubmitted`:
 
 ```php
