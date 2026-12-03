@@ -53,6 +53,7 @@ public static function table(Table $table): Table
 - [Sending by email](#sending-by-email)
 - [Large batches in the background](#large-batches-in-the-background)
 - [Issued documents (electronic bookkeeping)](#issued-documents-electronic-bookkeeping)
+- [Document numbers](#document-numbers)
 - [Print log and reprints](#print-log-and-reprints)
 - [Using it from code](#using-it-from-code)
 - [Moving templates between environments](#moving-templates-between-environments)
@@ -87,6 +88,7 @@ public static function table(Table $table): Table
 - **Postcards and envelopes.** Postal codes in the printed boxes of a Japanese postcard, vertical addresses with kanji numbers, and red name and date stamps for approval boxes.
 - **Large batches in the background.** More records than fit in the print window are made by a queued job — one PDF, one PDF per record or Excel files in a ZIP — and the user gets a notification with the download.
 - **Issued documents kept unchanged.** Every PDF the server makes for an invoice can be stored with its hash, searchable by date, amount and counterparty, as Japan's electronic bookkeeping law (電子帳簿保存法) asks; printing the same invoice again gives exactly the same PDF.
+- **Document numbers.** `INV-2026-00001`, `INV-2026-00002`, … given when the document is issued, per template and tenant, starting again each fiscal year if you like. Two people printing at the same moment never get the same number, reprints keep their number, and a voided number stays listed as a gap with its reason. [More](#document-numbers)
 - **Templates move between environments.** Export them as JSON and import them in another panel, tenant or server (`php artisan warp-print:import` in your deploy).
 - **Approvals from [Warp Flow](https://warpui.com/flow).** Show who approved a purchase order and when, as red stamps, and print only approved records.
 - **Safe for admins to edit.** Templates can only show the fields you list in a `PrintSource`. They cannot run code, read other columns or follow other relations.
@@ -121,7 +123,7 @@ php artisan migrate
 php artisan filament:assets
 ```
 
-The migration creates these tables: `warp_print_templates`, `warp_print_template_versions` (published versions), `warp_print_logs` (who printed which record, when, and how), `warp_print_exports` (background jobs), `warp_print_documents` (issued documents, when kept) and `warp_print_entries` (filled PDF and paper forms). Your tables are not changed. To edit the migration, publish it with `php artisan vendor:publish --tag=filament-warp-print-migrations`. Publish it before you run `php artisan migrate` for the first time: Warp Print then runs your copy instead of its own. If the tables already exist, change them with a migration of your own instead.
+The migration creates these tables: `warp_print_templates`, `warp_print_template_versions` (published versions), `warp_print_logs` (who printed which record, when, and how), `warp_print_exports` (background jobs), `warp_print_documents` (issued documents, when kept), `warp_print_entries` (filled PDF and paper forms), and `warp_print_number_sequences` and `warp_print_numbers` ([document numbers](#document-numbers), when used). Your tables are not changed. After an update, run `php artisan migrate` again: a new version can add a migration (for example the document numbers). To edit the migration, publish it with `php artisan vendor:publish --tag=filament-warp-print-migrations`. Publish it before you run `php artisan migrate` for the first time: Warp Print then runs your copy instead of its own. If the tables already exist, change them with a migration of your own instead.
 
 > Run `php artisan filament:assets` again after every update of the package.
 
@@ -1172,6 +1174,60 @@ The **Issued documents** page lists them with filters for the date range, the am
 
 Documents are kept forever unless you set `archive.keep_years` (for example 10) and run `model:prune` for `PrintDocument`. Who may open the page is `WarpPrintPlugin::make()->canViewArchive(fn ($user) => $user->is_accountant)`; `->archive(false)` hides it in a panel. Keeping the files is only part of the law (you also need, for example, rules against changing them, or a timestamp); check what your business needs with your accountant.
 
+## Document numbers
+
+Invoices, delivery notes and receipts usually need a running number: `INV-2026-00001`, `INV-2026-00002`, … with no number given twice and no number skipped. Warp Print can give that number when a document is issued, so you do not have to keep a counter in your own app. It is off until a source asks for it.
+
+```php
+use Qalainau\FilamentWarpPrint\Numbering\DocumentNumber;
+
+class InvoiceSource extends PrintSource
+{
+    public function documentNumber(): ?DocumentNumber
+    {
+        return DocumentNumber::make(prefix: 'INV-{year}-', reset: 'fiscal-year', pad: 5, fiscalYearStart: 4);
+    }
+}
+```
+
+Put `{{document_number}}` in the template — a text box in the designer, a cell in an Excel form, a Word document, or the email subject and body. The designer lists it as **Document number** next to your fields.
+
+| Argument | Default | What it does |
+| --- | --- | --- |
+| `prefix` | `''` | Text before the number. `{year}` (4 digits), `{yy}` (2 digits) and `{month}` (2 digits) are replaced. `{year}` is the year of the period: with `reset: 'fiscal-year'` it is the year the fiscal year starts. |
+| `suffix` | `''` | Text after the number; the same placeholders work. |
+| `pad` | `5` | Digits, filled with zeros: `5` gives `00012`. A longer number is not cut. |
+| `reset` | `'never'` | When the count starts again at 1: `'never'`, `'year'` (January 1), `'fiscal-year'` or `'month'`. |
+| `fiscalYearStart` | `4` | The month the fiscal year starts (1–12), for `reset: 'fiscal-year'`. With `4`, March 31, 2027 is still in fiscal year 2026 and April 1, 2027 starts fiscal year 2027. |
+| `sequence` | the template key | Templates with the same `sequence` share one count. Leave it out and each template counts on its own. |
+
+**When a number is given.** When a document goes out: **Print** in the print window, **Download PDF**, **Excel** / **Word**, an email, a background job, or `WarpPrint::pdf()` from code. The preview, a draft print and the designer do not use up a number; the preview shows *Assigned when issued* where the number will go. In the print window, pressing **Print** first gives the number, draws the page again with it, and then opens the browser's print dialog.
+
+**The same record keeps its number.** Printing, downloading or emailing the same record again gives the same number, also in a later period. Each record gets its number once per template (or per `sequence`).
+
+**Two people at the same time.** The count is one row per template, period and tenant, and the next number is taken by updating that row inside a transaction before anything else is read, so two prints at the same moment wait for each other instead of getting the same number. This is tested with four processes at once on MySQL, MariaDB, PostgreSQL and SQLite.
+
+**Voiding a number.** A wrong invoice cannot simply be deleted from the sequence: auditors ask why a number is missing. The panel gets a **Document numbers** page (only when a registered source uses numbers) listing every number with its template, record and when it was given. **Void number** asks for a reason and marks the number *Void (gap)*; filter by status to see all the gaps with their reasons. A voided number is never given again: the next issue of that record gets the next new number. From code:
+
+```php
+use Qalainau\FilamentWarpPrint\Numbering\DocumentNumbers;
+
+$numbers = app(DocumentNumbers::class);
+$number = $numbers->find($template, $invoice);          // the number in use, or null
+$numbers->void($number, reason: 'Issued by mistake');   // keep it as a gap
+```
+
+**Where else the number goes.** Each row of the print log (`warp_print_logs.document_number`) and, when you keep [issued documents](#issued-documents-electronic-bookkeeping), the document's number — so the *Issued documents* page finds the PDF by the printed number. If the template gives document numbers, this number is used instead of `archiveMeta()['number']`.
+
+**Notes**
+
+- Labels and PDF / paper forms do not get numbers.
+- Every template of the source gives numbers when it is issued, each with its own count (or the shared `sequence`), also a template that does not show `{{document_number}}`; they then appear on the *Document numbers* page. If only some documents of a model need numbers, give them a source of their own.
+- In a panel with tenants, each tenant has its own count from 1, and the *Document numbers* page shows only the current tenant's numbers.
+- The period is decided by the time of issue in the panel's timezone (the same as `print.date`), not by a date on the record.
+- Who may open the page is the same as for *Issued documents* (`canViewArchive()`); who may void follows your policy's `update` for `PrintNumber` when you register one.
+- The record is not changed. If you also want the number in your own table, read it with `app(DocumentNumbers::class)->find($template, $record)`.
+
 ## Print log and reprints
 
 Every print is logged in `warp_print_logs`: the template and version, the record, the user, the tenant and whether it was printed (the print dialog was opened), downloaded as a PDF or as Excel. From the second print of the same record with the same template, `print.reprint` is true — show a *Reprint* / *COPY* / 再発行 mark with a condition. Logs are kept for `keep_logs_days` (365); prune older ones from your own scheduler:
@@ -1316,6 +1372,7 @@ class Invoice extends Model
 | **Template keys** | A key must be unique within a tenant. Two tenants may use the same key. `WarpPrint::pdf('invoice', ...)` uses the tenant's `invoice` template if there is one, else the shared one. |
 | **Records** | Only the current tenant's records are printed, shown as designer samples or filled into Excel, even if a record key of another tenant is sent from the browser. |
 | **Print log** | Each print records the tenant (`tenant_type`, `tenant_id`). |
+| **Document numbers** | Each tenant counts from 1 on its own, and sees and voids only its own numbers. |
 
 ### Columns and migrations
 

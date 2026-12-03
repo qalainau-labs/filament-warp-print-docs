@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-03
+
+### Fixed
+
+- The `v1.2.0` tag pointed to an older commit, so `v1.2.0` did not contain the changes listed under 1.2.0 below. 1.2.1 has them (the code is the one described under 1.2.0; nothing else changed). If you installed 1.2.0, update to 1.2.1.
+
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- **Document numbers** (off by default): return `DocumentNumber::make(prefix: 'INV-{year}-', reset: 'fiscal-year', pad: 5)` from a source's new `documentNumber()` method and put `{{document_number}}` in the template. The number is given when the document is issued (print, PDF, Excel / Word, email, background job) — not in the preview — and the same record keeps its number when printed again. It counts per template (or shared `sequence`), per tenant and per period (`never`, `year`, `fiscal-year` with the start month of your choice, or `month`), and two prints at the same moment never get the same number. A new **Document numbers** page lists the numbers; **Void number** keeps a number as a gap with its reason, never to be given again. The number is also stored in the print log and used as the number of issued documents. Run `php artisan migrate`: the new migration adds two tables and a column to `warp_print_logs`. See [Document numbers](README.md#document-numbers).
+
 ## [1.1.1] - 2026-12-02
 
 ### Fixed
