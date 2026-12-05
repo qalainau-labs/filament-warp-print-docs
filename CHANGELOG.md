@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Added
+
+- PDF/A output for server-generated PDFs and password protection for emailed PDF attachments, with per-template settings and recipient passwords from the print source.
+- Excel forms: an item can span two or more rows (a name row and a description row, with merged quantity and amount cells); the rows repeat together for every item, using the empty ruled rows first.
+- Excel forms: image fields (`{{company.seal}}`, a product photo in an item row) are placed in their cell, fitted and centred. PNG, JPEG and GIF.
+- A second table can continue after the flowing table (**Continue after the flowing table above**): payments after the items, starting where the items end and carrying on over pages with its own heading row, subtotal and carried total.
+- `php artisan warp:doctor` checks the installed Warp plugins in one go without changing anything: versions, the Filament and Livewire minimums, assets that were not published with `php artisan filament:assets`, migrations that have not run, saved rows without a tenant, and the queue. `php artisan about` shows a short "Warp" section. With several Warp plugins installed there is still one command and one section.
+- Smooth scrolling stops when the device asks for reduced motion, and focus rings and selected states stay visible with Windows high contrast (forced colors) and the increase contrast setting: they are drawn with lines instead of colors and shadows only. Nothing changes for other users.
+
+### Fixed
+
+- Page subtotals and carried totals were measured as `0`, so a large total that wrapped onto two lines could push the last row of a page out of the table's area (it was cut off). They are now measured with the largest amount the table can show.
+
 ## [1.2.1] - 2026-12-03
 
 ### Fixed

@@ -36,6 +36,7 @@ public static function table(Table $table): Table
 - [The designer](#the-designer)
 - [Starter templates](#starter-templates)
 - [Item tables over several pages](#item-tables-over-several-pages)
+  - [A second table after the items](#a-second-table-after-the-items)
 - [Photos over several pages](#photos-over-several-pages)
 - [Text, fields and formats](#text-fields-and-formats)
 - [Calculated fields and conditional styles](#calculated-fields-and-conditional-styles)
@@ -51,6 +52,7 @@ public static function table(Table $table): Table
 - [Printing a list](#printing-a-list)
 - [PDF files on the server](#pdf-files-on-the-server)
 - [Sending by email](#sending-by-email)
+- [PDF/A and password-protected PDFs](#pdfa-and-password-protected-pdfs)
 - [Large batches in the background](#large-batches-in-the-background)
 - [Issued documents (electronic bookkeeping)](#issued-documents-electronic-bookkeeping)
 - [Document numbers](#document-numbers)
@@ -81,7 +83,7 @@ public static function table(Table $table): Table
 - **Print the list itself.** `PrintTableAction` prints a Filament table as it is filtered, searched and sorted, with the heading on every page.
 - **Made for real forms.** Japanese era dates (令和8年10月22日), currencies in their own decimals, tax per rate, vertical text, company seals, "shrink to fit" for long names, and a *Reprint* / 再発行 mark that appears from the second print of the same record.
 - **Start from a ready-made template.** Invoice, quote, delivery note and receipt (in Japanese and English), address labels, price tags, a postcard and a Naga 3 envelope. Their fields are matched to your data when they are created.
-- **Send by email.** `EmailPrintAction` attaches the PDF (or the Excel file) and sends it to the record's own recipients, with a subject and message that the template fills in. `EmailPrintBulkAction` sends a month of invoices, each to its own customer, in the background.
+- **Send by email.** `EmailPrintAction` attaches the PDF (or the Excel file) and sends it to the record's own recipients, with a subject and message that the template fills in. `EmailPrintBulkAction` sends a month of invoices, each to its own customer, in the background. Attachments can be [PDF/A and locked with each customer's password](#pdfa-and-password-protected-pdfs).
 - **Copies and watermarks.** Print an *original* and a *copy* (控え) of every record in one go, and put *COPY*, *DRAFT* or *PAID* across the page — always, from the second copy, on reprints, on test prints or when a field matches.
 - **Calculated fields and conditional styles.** Admins write small formulas (`total - paid`, `sum(items.amount)`, `addDays(issued_on, 30)`) without touching your code, and make a value red when it is negative or bold when it is over a limit.
 - **Text blocks.** Terms and conditions with headings, bold text and lists, continuing onto extra pages when they are long.
@@ -523,6 +525,30 @@ Field::table('items', [Field::text('name'), Field::text('amount')])->state(fn (S
 ]),
 ```
 
+### A second table after the items
+
+A monthly statement lists the deliveries and then the payments received; a quote lists the items and then the options. The second table should start where the items end, not at a fixed place that is either empty or too small.
+
+Select the second table in the designer and tick **Continue after the flowing table above (over pages)**:
+
+- it starts under the last row of the flowing table, **Space above** (4 mm unless you set it) lower, on the same page when its heading row and first row fit there;
+- otherwise it starts at the top of the table's area on the next page (no space above at the top of a page);
+- when its own rows do not fit, it continues on more pages, with its own heading row, its own **Subtotal on every page** and **Carry the total to the next page** — the first table's carried total stops where the first table ends;
+- the elements that **Move up under the table** follow the end of the last table, and the last page's settings (**Showing: Last page**) apply to the page where the last table ends. In the designer, put them below the second table: they keep the distance they have from it.
+
+More than one table can follow: they come in the order they were added. Notes:
+
+- The tables use the flowing table's area on every page (its place on the first, next and last pages). Where you put the second table on the page and its *Show on* are not used.
+- A table with no rows is left out, heading row included.
+- Only tables on a page continue like this; on labels a table stays in its box.
+- Without the tick nothing changes: a second table stays in its own box, as before.
+
+In a layout kept in code:
+
+```php
+['type' => 'table', 'field' => 'payments', 'flowAfter' => true, 'flowGap' => 6, 'columns' => [/* … */]],
+```
+
 ## Photos over several pages
 
 A service report, an inspection or a damage claim has as many photos as were taken: two on one visit, fourteen on the next. The **Photos** element lays out the photos of a table's rows in a grid, each with a caption, and the ones that do not fit continue on added pages.
@@ -799,6 +825,8 @@ Choose *Excel or Word file* as the kind and upload an `.xlsx` file. In the cells
 - **Item rows:** write the item fields (`{{items.name}}`, `{{items.quantity}}`) in one row. That row is used for the first item. The next items go into the **empty rows below it that have the same borders** (the ruled rows of a form), and when those run out, rows are added. Formulas in the row (`=E11*G11`) are copied for each item; merged cells are repeated.
 - Everything under added rows moves down: cells, merged cells, formulas that point below (`=H25*0.1`), conditional formats, data validation, page breaks, hyperlinks, images and charts' anchors, and the print area. A `SUM(H11:H20)` over the item rows grows to cover the added rows.
 - Formulas are recalculated when the file is opened.
+- **Two-row items:** many Japanese quotes and invoices give each item two rows — the name on top and a description (摘要) or product code under it, with quantity, price and amount merged over both rows. Write the item fields in both rows (`{{items.name}}` in the first, `{{items.note}}` in the second), or leave the second row without fields when the merged cells cover it. The rows are repeated together for every item, with their merged cells and formulas; empty ruled pairs of rows below are used first, then pairs of rows are added. Up to 10 rows can make one item. A one-row item works exactly as before.
+- **Images:** a cell that holds only an image field — `{{company.seal}}`, `{{company.logo}}`, or a product photo in an item row such as `{{items.product.photo}}` — gets the picture, fitted inside the cell (or its merged range) and centred, keeping its proportions. Item images are placed on every repeated item. PNG, JPEG and GIF are placed; SVG and WebP images are left out (the cell stays empty), so give a company seal as PNG. Up to 500 images and 50 MB per file, 5 MB per image.
 
 The settings page lists every `{{…}}` found in the file and whether the data has that field, and **Download with a sample** fills it with the newest record. Uploading a new file publishes a new version. From the print window, Excel templates download as `.xlsx` (several records: a ZIP). With the Gotenberg driver one record at a time can also be downloaded as PDF.
 
@@ -1128,6 +1156,46 @@ Event::listen(function (DocumentEmailed $event) {
 | `attachment` | `'pdf'`, `'xlsx'` or `'docx'` |
 
 The event fires **after the mailer has accepted the email**: Warp Print sends the mail right away rather than putting it on the mail queue, so when the event fires the message has been handed to your mail server (SMTP, SES, …). It does not tell you that it reached the inbox. In a background batch the whole job runs on the queue, so the event fires inside the queue worker, as each email goes out. When sending throws (no recipient, a record the user may not print, the mail server refused it), the event does not fire.
+
+## PDF/A and password-protected PDFs
+
+Two settings on each template (**Templates → edit → PDF file**) change the PDF files the server makes. Printing from the print window is not affected.
+
+- **PDF format: PDF/A-2b** (or PDF/A-1b, PDF/A-3b) — for documents you keep for years. PDF/A keeps the fonts and colours inside the file, so it opens the same way later. Every PDF the server makes for the template is converted: **Download PDF**, email attachments, background files and [issued documents](#issued-documents-electronic-bookkeeping). Choose PDF/A-2b unless your archiving system asks for another one.
+- **Lock emailed PDFs with a password** — the PDF attached by `EmailPrintAction`, `EmailPrintBulkAction` or `WarpPrint::send()` asks for a password when it is opened (AES-256). The password comes from your print source, per record:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+
+class InvoiceSource extends PrintSource
+{
+    public function pdfPassword(Model $record): ?string
+    {
+        return $record->customer?->pdf_password;
+    }
+}
+```
+
+| Case | What happens |
+| --- | --- |
+| `pdfPassword()` returns a password | The attachment is locked with it. Send the password to the customer another way (phone, a separate message). |
+| `pdfPassword()` returns `null` or `''` | The email is **not sent**: the user sees “… has no PDF password, so the email was not sent”. In a background batch that record is listed as failed and the others are sent. No document number is used up. |
+| The Excel or Word file itself is attached (“Attach as” → Excel or Word) | No password; Excel files are not locked. |
+| Issued documents are kept | The kept PDF is stored **without** the password (PDF/A if chosen), so it can still be searched and opened for an audit. |
+
+Which driver does what:
+
+| Driver | PDF/A | Password |
+| --- | --- | --- |
+| `gotenberg` | Yes | Yes |
+| `browsershot` | No — the PDF fails with “PDF/A needs the gotenberg driver” | With [qpdf](https://qpdf.readthedocs.io): install it (`apt install qpdf`, `brew install qpdf`) and set `WARP_PRINT_QPDF_BINARY=/usr/bin/qpdf` |
+| your own `PdfDriver` | Implement `Qalainau\FilamentWarpPrint\Pdf\ProcessesPdf` (`toPdfA()`, `encryptPdf()`) | same |
+
+Notes:
+
+- Gotenberg converts and locks files through its `/forms/pdfengines/convert` and `/forms/pdfengines/encrypt` routes. If Gotenberg answers 404 for them, update the container (`docker pull gotenberg/gotenberg:8`).
+- The password is passed to qpdf as a separate argument, never through a shell, so any characters are fine. It is not written to the print log.
+- PDF/A is checked by the conversion engine, not by Warp Print; to be sure, open a file in a validator such as veraPDF once after setting it up.
 
 ## Large batches in the background
 
@@ -1621,7 +1689,7 @@ The text on the printed pages is whatever your admins write in the templates.
 ## Limitations
 
 - One table per template flows over pages; other tables show the rows that fit in their box.
-- Excel templates: `.xls` (Excel 97–2003) and macros are not supported; images from image fields are not placed in Excel; each item uses one row (a two-row item layout is not repeated as a block); cells that hold a field must contain the whole `{{…}}` in one piece of text (re-type it if Excel split it into differently formatted parts).
+- Excel templates: `.xls` (Excel 97–2003) and macros are not supported; images in Excel must be PNG, JPEG or GIF (SVG and WebP are left out); one item can use up to 10 rows; cells that hold a field must contain the whole `{{…}}` in one piece of text (re-type it if Excel split it into differently formatted parts).
 - The browser's print dialog may add its own headers and footers (date, URL): turn them off in the dialog. Chrome, Edge and Firefox use the template's paper size; Safari may need the paper chosen in the dialog.
 - One photo element per template continues onto added pages, with up to 200 photos and 50 added pages per record.
 - One text block per template continues onto added pages; a single paragraph taller than the box is cut at the bottom (split long text into paragraphs).
@@ -1631,6 +1699,18 @@ The text on the printed pages is whatever your admins write in the templates.
 - PDF and paper forms: handwriting on a scanned, filled-in form is not read (no OCR). Box finding works on clear scans with ruled lines; check its suggestions. XFA forms (some government PDFs made with Adobe LiveCycle) and password-protected PDFs cannot be used; PDF signature fields and buttons are not read in. Fonts are embedded per family, so a field shows the characters its font has (add a Korean font for Korean).
 
 ## Troubleshooting
+
+### `php artisan warp:doctor`
+
+If something does not work after installing or updating, run:
+
+```bash
+php artisan warp:doctor
+```
+
+It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. `php artisan about` also shows a short "Warp" section (versions and assets).
+
+When you contact support, please paste the output.
 
 **The print button opens a window that says there is no template.** Only **published** templates are offered: open the template and press Publish. The template's data must be the source of the record's model.
 
