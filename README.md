@@ -213,6 +213,8 @@ public function panel(Panel $panel): Panel
 }
 ```
 
+**Several panels:** each panel uses only the sources given to its own `WarpPrintPlugin::make()->sources([...])`. Templates, document numbers, issued documents and filled forms of a source that only another panel registers are not listed, cannot be opened by URL and cannot be printed there; *Document numbers* shows up only in a panel with a source that numbers its documents. Sources registered with `WarpPrint::registerSources([...])` (for example in a service provider) are available in every panel. Outside a panel — queued exports, Artisan commands, the public form link — and in a panel without `WarpPrintPlugin`, every registered source is available.
+
 **3. Add a print button** to the invoices (see [Print buttons](#print-buttons)):
 
 ```php
@@ -238,6 +240,15 @@ A source is a plain class extending `PrintSource`. Everything a template can sho
 **Paths** follow relations with dots (`customer.name`, and in a table `product.code`). The relations a source uses are eager loaded for you, also when many records are printed at once.
 
 **Every field can be computed** with `->state(fn (Model $record) => ...)`; in a table column the closure receives the item. Use it for totals, tax per rate, your own company's details or anything that is not a column.
+
+**Relations read inside `state()` are not eager loaded for you** (Warp Print cannot see into the closure). When a closure reads a relation — for example `->state(fn (Invoice $invoice) => $invoice->items)` or a total that sums the items — load it in the source's `query()`, so a bulk print of many records does not run one query per record (and does not throw with `Model::preventLazyLoading()`):
+
+```php
+public function query(): Builder
+{
+    return Invoice::query()->with(['items.product', 'customer']);
+}
+```
 
 **Other options:** `->label('…')` is the name in the designer, `->group('Customer')` groups fields in the designer's list, `->sample('INV-0001')` is shown in the designer when there is no record yet.
 

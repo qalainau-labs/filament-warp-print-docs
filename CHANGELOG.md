@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-09
+
+### Fixed
+
+- Apps with several panels: each panel now uses only the sources given to its own `WarpPrintPlugin::make()->sources([...])`. Before, the sources of all panels were mixed, so *Document numbers* and the templates of another panel's sources showed up in a panel that did not register them. Templates, document numbers, issued documents and filled forms of another panel's sources are now hidden and cannot be opened there.
+
+### Changed
+
+- Spanish and Brazilian Portuguese: the designer's “Add up” option for a column now uses the usual words for a total carried to the next page (“suma y sigue”, “transporte”).
+- Japanese and Korean: the designer's “Printed on / Printed at / Printed by” fields now read 印刷日・印刷日時・印刷した人 (인쇄일・인쇄 일시・인쇄한 사람) instead of the words for an issue date, so they are not mixed up with an invoice's own issue date.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
