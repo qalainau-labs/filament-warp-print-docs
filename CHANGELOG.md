@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
+### Added
+
+- A title above a table: **Title above the table** in the designer (or `'title'` in a layout kept in code). It is printed above the heading row on every page the table continues on, can use `{{fields}}`, and never stays alone at the bottom of a page.
+- `PrintSource::fileTitle($record, $template)` decides the name of a downloaded file per template, so a quote made from the invoices' source is no longer saved as “Invoice …”. By default it is `title($record)`, as before.
+- `iframe[data-warp-print-frame]` and `[data-warp-print-page="2"]` find the preview and its pages in browser tests and screen recordings without relying on internal class names.
+
+### Fixed
+
+- The first preview in a browser could have a different number of pages from the next ones (for example 6 pages, then 5): rows were measured before the web font had loaded. The document is now laid out again once the font is ready.
+- A table with a border could be measured wider than it is printed, so rows measured as one line came out on two (or the other way round).
+- Total rows of your own (`__row` = `total`) now use the column's format for numbers (`$13,231.76` instead of `13231.76`), and text such as `'¥12,000'` in a money column is no longer dropped.
+- `__row` and `__label` from a `Field::table()` reached the template only when they were added as columns.
+- Two total rows in a row could be split over two pages. They now move to the next page together, with the row above them.
+- Designer: on the *Last page* view, a table that continues after the items was drawn at its own place in the middle of the page instead of right under the items.
+- Designer: the field list no longer shows the heading “Fields” twice. Fields without a group of their own are listed under “Other fields”.
+
 ## [1.4.1] - 2026-12-09
 
 ### Fixed

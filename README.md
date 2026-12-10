@@ -334,6 +334,22 @@ Notes:
 - The labels of fields in the designer (`->label()`) are not printed, so they stay in the screen language.
 - The words you type into a template stay as they are. Numbers and money follow the document language, so pick patterns that suit it. Keep one template per language (an English *Invoice* and a Japanese 請求書) when the words differ too, and give each one its own language (next section).
 
+### File names
+
+When a single `PrintSource` supplies multiple document types such as quotes and invoices, override `fileTitle()` to customize the download file name per template:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use Qalainau\FilamentWarpPrint\Models\PrintTemplate;
+
+public function fileTitle(Model $record, PrintTemplate $template): string
+{
+    return "{$template->name} {$record->number}";
+}
+```
+
+`$record` is the model being exported and `$template` is the selected `PrintTemplate`. By default, `fileTitle()` delegates to `title($record)`. It is used for single-record Excel, Word, and PDF downloads as well as per-record PDF exports.
+
 ### A template's own language
 
 A date pattern such as `MMM D, YYYY` has an English order, so for a Japanese document it used to print `Visited 11月 18, 2026`: English words and order with a Japanese month. A report should be in one language. In the template's settings choose **Document language** (the `locale` column of `warp_print_templates`):
@@ -368,6 +384,12 @@ The source is found from the record's model among the registered sources. The pr
 **Which template is selected first:** the templates are listed by their order (the `sort` column), and the window starts on the first one that can be made in the document's language — the record's [document language](#document-language) when one record is printed, the screen language for several. A template without a *Document language* follows the document's language, so it always counts; a template set to another language is skipped. So on an English screen an English customer's invoice opens with your English invoice even when the Japanese one is listed first. When none fits, the first template is selected. Templates you name with `->templates([...])` keep your order and the first one is selected.
 
 It is an ordinary Filament action: `->label()`, `->icon()`, `->visible()`, `->authorize()` and the rest work as usual.
+
+### Finding the pages in tests and recordings
+
+In browser tests and screen recordings, locate the rendered preview frame with `iframe[data-warp-print-frame]` and query individual pages inside its document with `[data-warp-print-page="2"]`.
+
+Page numbers are 1-based across the whole document, including labels. Use these attributes rather than internal CSS classes, which may change between releases.
 
 ### Several records
 
@@ -526,7 +548,7 @@ In a layout kept in code:
 'group' => ['field' => 'sale_number', 'content' => 'Delivery {{sale_number}}', 'subtotal' => ['enabled' => true, 'label' => 'Subtotal {{sale_number}}']],
 ```
 
-**Rows of your own.** A table also draws heading and total rows that your source puts among the rows, when one layout of groups is not enough (a second level of subtotals, a row for a discount). A row with `__row` set to `heading` is drawn across the table with the text of `__label`; a row with `__row` set to `total` shows `__label` and the values it has for the columns, as they are. Their text is printed as it is — `{{fields}}` in it are not read — and they are left out of row numbers and totals.
+**Rows of your own.** A table also draws heading and total rows that your source puts among the rows, when one layout of groups is not enough (a second level of subtotals, a row for a discount). A row with `__row` set to `heading` is drawn across the table with the text of `__label`; a row with `__row` set to `total` shows `__label` and the values it has for the columns. A number in a total row is written with the column's format, like the other rows (`13231.76` in a `Field::money()` column prints as `$13,231.76`); text you already formatted, such as `'¥12,000'`, is printed as it is. The values are taken from the row as you wrote them: a column's `state()` is not called for these rows. Their text is printed as it is — `{{fields}}` in it are not read — and they are left out of row numbers and totals. `__row` and `__label` reach the template even though they are not columns of `Field::table()`.
 
 ```php
 Field::table('items', [Field::text('name'), Field::text('amount')])->state(fn (Statement $statement) => [
@@ -535,6 +557,16 @@ Field::table('items', [Field::text('name'), Field::text('amount')])->state(fn (S
     ['__row' => 'total', '__label' => 'October total', 'amount' => '¥12,000'],
 ]),
 ```
+
+### A title above a table
+
+You can display a title directly above a table. Set **Title above the table** in the designer or add it in layout code:
+
+```php
+'title' => 'Unpaid invoices',
+```
+
+The title supports `{{field}}` tokens, repeats on every continuation page when the table spans multiple pages, and works even when the table has no heading row.
 
 ### A second table after the items
 
