@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-21
+
+### Fixed
+
+- In the designer, adding a column to a table with “Add column” no longer shows the error “Cannot read properties of undefined (reading 'length')”. The new column starts with an empty list of style rules, so “Add a rule” works on it right away.
+- A PDF form now shows its page in the form designer and on the fill page in browsers that are a little older (for example Chrome before 140 or Safari 18). Before, the page stayed blank because the bundled pdf.js used JavaScript features only the newest browsers have; the plugin now ships the pdf.js build that adds them.
+
 ## [1.5.0] - 2026-12-11
 
 ### Added
