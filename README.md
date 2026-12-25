@@ -125,7 +125,7 @@ php artisan migrate
 php artisan filament:assets
 ```
 
-The migration creates these tables: `warp_print_templates`, `warp_print_template_versions` (published versions), `warp_print_logs` (who printed which record, when, and how), `warp_print_exports` (background jobs), `warp_print_documents` (issued documents, when kept), `warp_print_entries` (filled PDF and paper forms), and `warp_print_number_sequences` and `warp_print_numbers` ([document numbers](#document-numbers), when used). Your tables are not changed. After an update, run `php artisan migrate` again: a new version can add a migration (for example the document numbers). To edit the migration, publish it with `php artisan vendor:publish --tag=filament-warp-print-migrations`. Publish it before you run `php artisan migrate` for the first time: Warp Print then runs your copy instead of its own. If the tables already exist, change them with a migration of your own instead.
+The migration creates these tables: `warp_print_templates`, `warp_print_template_versions` (published versions), `warp_print_logs` (who printed which record, when, and how), `warp_print_exports` (background jobs), `warp_print_documents` (issued documents, when kept), `warp_print_entries` (filled PDF and paper forms), and `warp_print_number_sequences` and `warp_print_numbers` ([document numbers](#document-numbers), when used). Your tables are not changed. After an update, run `php artisan migrate` again: a new version can add a migration (for example the document numbers, or the column of `warp_print_entries` that remembers the values a form started with). To edit the migration, publish it with `php artisan vendor:publish --tag=filament-warp-print-migrations`. Publish it before you run `php artisan migrate` for the first time: Warp Print then runs your copy instead of its own. If the tables already exist, change them with a migration of your own instead.
 
 > Run `php artisan filament:assets` again after every update of the package.
 
@@ -983,7 +983,7 @@ public function fields(): array
 }
 ```
 
-When **staff** submit a form, the writable fields are saved to the record at once (if the record's policy allows `update`; override `canWriteBack()` to decide yourself). Forms sent by **link** are not saved automatically: open the entry, check it, and press **Save to record**. Calculated fields, signatures, photos and item rows are never saved back. A field marked *Cannot be changed* keeps the record's value whatever the browser sends.
+When **staff** submit a form, the writable fields are saved to the record at once (if the record's policy allows `update`; override `canWriteBack()` to decide yourself). Only the fields whose value differs from the record's value when the form was started are saved, so a change a colleague made to another field in the meantime stays. Forms sent by **link** are not saved automatically: open the entry, check it, and press **Save to record**. Calculated fields, signatures, photos and item rows are never saved back. A field marked *Cannot be changed* keeps the record's value whatever the browser sends.
 
 ### Links for people without an account
 
@@ -1041,7 +1041,7 @@ $forms = WarpPrint::forms();
 $entry = $forms->start('credit-application', $customer);          // a draft with the record's values
 $errors = $forms->save($entry, ['credit_limit' => '5000'], submit: true, user: auth()->user());
 $link = $forms->invite('w9', $vendor, 'ap@vendor.com', 'Ann', days: 7);  // ['entry' => ..., 'url' => ...]
-$forms->apply($entry);                                             // save the writable fields to the record
+$forms->apply($entry);                                             // save the changed writable fields to the record
 $pdf = $forms->pdf($entry);                                        // needs node
 
 WarpPrint::pdf('change-of-address', $customer);                    // the record's values, no entry

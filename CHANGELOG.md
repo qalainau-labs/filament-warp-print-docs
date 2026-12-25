@@ -6,7 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.6.0] - 2026-12-25
+
+Run `php artisan migrate` (a nullable column on `warp_print_entries`) and `php artisan filament:assets` after this update.
+
+### Changed
+
+- Submitting a form (and **Save to record**) writes back only the fields that differ from the record's value when the form was started. Before, every writable field was written, which put back values a colleague had changed in the meantime. The number of saved values in the message, and the result of `forms()->apply()`, now count only those fields. Forms started before this update, and apps that have not run the migration yet, work as before. To write every field again, start forms without the start values: `PrintEntry::creating(fn (PrintEntry $entry) => $entry->start_values = null)`.
+- Publishing in the designer is refused with the same message as saving when someone else saved the draft after you opened it. Choose to load their version or to keep yours, then publish again. Code that calls `publishLayout()` on the page gets `['conflict' => true]` in that case.
+
+### Fixed
+
+- In the designer, publishing no longer overwrites a draft a colleague saved after you opened the template, and it stops when saving your own draft reported a conflict.
+- In the designer, a colleague's save within the same second as yours is now noticed. Before, the later save overwrote it without a message.
 
 ## [1.5.1] - 2026-12-21
 
