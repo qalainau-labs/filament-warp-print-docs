@@ -5,6 +5,19 @@ All notable changes to `qalainau/filament-warp-print` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-25
+
+Run `php artisan filament:assets` after this update.
+
+### Changed
+
+- Filling in a form (panel page, link page and `forms()->save()`) now writes only the fields you changed since you opened it. Before, the last save put back every field, so it undid what a colleague had filled in meanwhile.
+- If someone else changed the same field, it is not overwritten: the field shows their value in a message, your entry stays on the screen, the other fields are saved and the form is not submitted. Press *Save draft* or *Submit* again to replace it with yours. Automatic saving never replaces it. `forms()->save()` returns such a field with the code `conflict`.
+- Deleting a filled form (or *Allow changes again*) removes its stored PDF only after the surrounding transaction is committed, so a rollback keeps the file.
+
+### Fixed
+
+- A document email that was sent is no longer reported as failed when writing its print log fails (which led to sending it twice). The error is reported to your exception handler.
 
 ## [1.6.1] - 2026-12-25
 

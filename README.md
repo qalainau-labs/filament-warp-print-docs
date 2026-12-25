@@ -964,6 +964,8 @@ use Qalainau\FilamentWarpPrint\Actions\SendFormLinkAction;
 
 *Fill in form* opens the form for the record (or continues the draft this user already started). Every change is saved as a draft after a moment. The page can be filled **on the form** or **as a list** — on a phone, the list opens first and shows the part of the paper around each field, so people know where they are writing. *Download PDF* makes the filled PDF in the browser at any time. *Submit* checks the required fields; after that the entry can no longer be changed (*Allow changes again* reopens it).
 
+**Two people in one form.** A save writes only the fields that person changed since opening the form, so two people can fill in different fields of the same entry. If both change the same field, the second is told the other value and nothing in that field is overwritten (automatic saving never overwrites it); pressing *Save draft* or *Submit* again replaces it. The other person's fields are included when the form is submitted.
+
 Filled forms are listed under **Filled forms**, with who filled them in and when. Forms that are not linked to a record (an application form) can be started there with **Fill in a new form**.
 
 ### Saving the values back to the record
