@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.6.1] - 2026-12-25
+
+### Fixed
+
+- **Send by email** in a table row is no longer offered for a record the user may not print (`canPrint()`, by default the policy's `view`). Before, sending was refused, but opening the window showed the subject, message and recipients filled with that record's values.
+
 ## [1.6.0] - 2026-12-25
 
 Run `php artisan migrate` (a nullable column on `warp_print_entries`) and `php artisan filament:assets` after this update.
