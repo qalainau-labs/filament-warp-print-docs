@@ -548,7 +548,7 @@ In a layout kept in code:
 'group' => ['field' => 'sale_number', 'content' => 'Delivery {{sale_number}}', 'subtotal' => ['enabled' => true, 'label' => 'Subtotal {{sale_number}}']],
 ```
 
-**Rows of your own.** A table also draws heading and total rows that your source puts among the rows, when one layout of groups is not enough (a second level of subtotals, a row for a discount). A row with `__row` set to `heading` is drawn across the table with the text of `__label`; a row with `__row` set to `total` shows `__label` and the values it has for the columns. A number in a total row is written with the column's format, like the other rows (`13231.76` in a `Field::money()` column prints as `$13,231.76`); text you already formatted, such as `'¥12,000'`, is printed as it is. The values are taken from the row as you wrote them: a column's `state()` is not called for these rows. Their text is printed as it is — `{{fields}}` in it are not read — and they are left out of row numbers and totals. `__row` and `__label` reach the template even though they are not columns of `Field::table()`.
+**Rows of your own.** A table also draws heading and total rows that your source puts among the rows, when one layout of groups is not enough (a second level of subtotals, a row for a discount). A row with `__row` set to `heading` is drawn across the table with the text of `__label`; a row with `__row` set to `total` shows `__label` and the values it has for the columns. A number in a total row is written with the column's format, like the other rows (`13231.76` in a `Field::money()` column prints as `$13,231.76`); text you already formatted, such as `'¥12,000'`, is printed as it is. The values are taken from the row as you wrote them: a column's `state()` is not called for these rows. (In rows read from a JSON column, a column with `state()` always prints what `state()` returns.) Their text is printed as it is — `{{fields}}` in it are not read — and they are left out of row numbers and totals. `__row` and `__label` reach the template even though they are not columns of `Field::table()`.
 
 ```php
 Field::table('items', [Field::text('name'), Field::text('amount')])->state(fn (Statement $statement) => [
@@ -903,6 +903,7 @@ From code: `WarpPrint::docx('payment-reminder', $invoice)` returns the bytes of 
 
 - Only **table rows** are repeated. A paragraph, a bullet of a list or a whole section is not repeated for each item, and an item field written outside a table row prints nothing.
 - **Images** (`Field::image()`: a logo, a seal, a signature) are not inserted; put the fixed images in the file itself. QR codes and barcodes are not drawn.
+- **Size:** a file that would use more than about 220 MB of memory once it is filled in is refused with an error, before anything is written. A list of 5,000 lines with 20 columns (Excel) or 12 columns (Word) fits.
 - There are no conditions: a paragraph cannot be shown or hidden by a field, and there are no totals, page subtotals or carried rows (write the total as a field of the source).
 - Fields are read in the document's text. A field inside a Word *field code*, a comment, a tracked deletion, a chart or SmartArt is not replaced; neither is a `{{…}}` that is split across two paragraphs.
 - Numbers go in as formatted text: Word does not calculate with them.
@@ -1594,6 +1595,17 @@ Field::image('customer.logo_path')
     ->disk('public')
     ->directory(fn (Invoice $record) => "teams/{$record->team_id}"), // other paths print no image
 ```
+
+**Rows of a JSON column** (a repeater saved to one column, `Field::table('items', [Field::image('photo')])`) can hold values that no field has checked. From such rows, a path is read only when the file has a generated name, as `FileUpload` gives it. This is also true inside `->directory()`. If your rows hold files with other names, decide yourself with `->state()`, which gets the row:
+
+```php
+Field::table('items', [
+    // your own list of product photos, never the path as it stands in the row
+    Field::image('photo')->state(fn (array $row): ?string => Product::query()->find($row['product_id'] ?? null)?->photo_path),
+])
+```
+
+Rows of a relation and rows from `->state()` are read as before.
 
 Also make your upload fields store files in that folder (`FileUpload::make('logo_path')->directory(fn () => 'teams/'.Filament::getTenant()->id)`).
 

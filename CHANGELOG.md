@@ -5,6 +5,29 @@ All notable changes to `qalainau/filament-warp-print` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.8.0] - 2026-12-26
+
+Run `php artisan filament:assets` after this update.
+
+### Security
+
+- A signed-in user who could edit or import print templates could get the address of another file on the same storage disk, or use it as the template's file. The fields now take only a file you upload or the file the template already has.
+- Images read from a web address are now fetched uncompressed, and a compressed answer is refused, so the size limit holds.
+- Some crafted Excel templates no longer keep the server busy.
+- Word and Excel templates that would use too much memory are refused before they are read: more than 16 MB in one XML part, 32 MB of XML or 128 MB in total, or more elements, attributes and texts than fit in about 220 MB of memory. Templates in an encoding other than UTF-8 or UTF-16, or with a document type declaration, are refused too; Word, Excel, LibreOffice and Google write neither.
+- Word and Excel templates that grow too much when they are filled in (a row with a lot in it, repeated for every line of a long list, for example) are refused before the rows are added: more than about 220 MB of memory in total, or more than 10,000 placeholders in one paragraph or cell. A list of 5,000 lines with 20 columns still prints.
+- `Field::image()` in the rows of a JSON column no longer prints a file only because its path stands in the row.
+- Image and photo elements of a designed template print only the values of `Field::image()` and images stored in the template, and the page that becomes the PDF loads embedded images only. An image element set to another kind of field prints nothing.
+- A column with `->state()` now prints what `state()` returns in every row of a JSON column, heading and total rows included. Heading and total rows that your own `state()` puts into a table print as before.
+
+### Changed
+
+- **In the rows of a JSON column (a repeater saved to one column), `Field::image()` prints only files with a generated name**, as `FileUpload` gives them. This is also true inside `->directory()`. For files with other names, decide with `->state()`, which gets the row (see [Uploaded images, data URIs and files on your disk](README.md#uploaded-images-data-uris-and-files-on-your-disk)). Rows of a relation and rows from `->state()` print as before.
+- If a template kept in code uses a field of another type in an image or photo element, for example a `Field::text()` that returns a data URI, change it to `Field::image()`.
+- Image columns in the `->sample()` rows of a table are now read like the images of a record: a path on the image disk or a data URI.
+
 ## [1.7.0] - 2026-12-25
 
 Run `php artisan filament:assets` after this update.
